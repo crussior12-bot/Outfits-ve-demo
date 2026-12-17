@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>Outfits VE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos complementarios para el carrito y las barras horizontales. */
+        html { scroll-behavior: smooth; }
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .category-scroll, .cart-items { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+        .category-scroll::-webkit-scrollbar { height: 4px; }
+        .category-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        .cart-items::-webkit-scrollbar { width: 5px; }
+        .cart-items::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        .drawer { transition: transform 240ms ease; }
+        .drawer-closed { transform: translateX(100%); }
+        .overlay { transition: opacity 200ms ease; }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+    <!-- Encabezado fijo con marca, búsqueda y accesos rápidos. -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:flex-nowrap lg:gap-6 lg:px-8">
+            <a href="#" class="flex shrink-0 items-center gap-2.5" aria-label="Outfits VE, inicio">
+                <span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600 text-lg font-black text-white">O</span>
+                <span class="text-lg font-extrabold tracking-tight text-slate-900">Outfits <span class="text-emerald-600">VE</span></span>
+            </a>
+
+            <label class="order-3 flex w-full items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100 lg:order-none lg:mx-auto lg:max-w-2xl">
+                <svg class="h-5 w-5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path>
+                </svg>
+                <input id="search-input" type="search" placeholder="¿Qué estás buscando?" autocomplete="off" class="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" aria-label="Buscar productos">
+                <span class="hidden whitespace-nowrap text-xs text-slate-400 sm:inline">Buscar</span>
+            </label>
+
+            <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+                <div class="rounded-xl bg-emerald-50 px-2 py-1.5 text-right sm:px-3 sm:py-2">
+                    <p class="text-[9px] font-semibold uppercase tracking-wide text-emerald-700 sm:text-[10px]">Tasa BCV del día</p>
+                    <p class="text-xs font-bold text-emerald-800 sm:text-sm">Bs. <span id="exchange-rate">939.92</span></p>
+                    <p id="rate-status" class="mt-0.5 text-[9px] text-slate-500" aria-live="polite">Consultando BCV...</p>
+                </div>
+                <button id="open-cart" type="button" class="relative inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50" aria-label="Abrir carrito">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M3 3h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 7H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle>
+                    </svg>
+                    <span class="hidden sm:inline">Carrito</span>
+                    <span id="cart-count" class="grid h-5 min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[11px] font-bold text-white">0</span>
+                </button>
+                <a href="admin.html" class="inline-flex rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:text-sm">Admin</a>
+            </div>
+        </div>
+
+        <!-- Categorías que filtran la cuadrícula de productos. -->
+        <nav class="border-t border-slate-100" aria-label="Categorías de productos">
+            <div class="category-scroll mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8">
+                <button class="category-button shrink-0 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white" data-category="Todos">Todos</button>
+                <button class="category-button shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100" data-category="Dama">Dama</button>
+                <button class="category-button shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100" data-category="Caballero">Caballero</button>
+                <button class="category-button shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100" data-category="Calzado">Calzado</button>
+                <button class="category-button shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100" data-category="Accesorios">Accesorios</button>
+                <button class="category-button shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100" data-category="Al Mayor">Al Mayor</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 pb-14 pt-6 sm:px-6 lg:px-8">
+        <!-- Mensaje de bienvenida y contexto de compra local. -->
+        <section class="mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-600 px-5 py-7 text-white sm:px-8 sm:py-9">
+            <div class="max-w-2xl">
+                <p class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-100">Compra fácil, compra local</p>
+                <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Tu estilo, a tu manera</h1>
+                <p class="mt-2 text-sm text-emerald-50 sm:text-base">Outfits, calzado y accesorios con precios claros en dólares y bolívares a tasa BCV.</p>
+            </div>
+        </section>
+
+        <section aria-labelledby="products-heading">
+            <div class="mb-4 flex items-end justify-between gap-3">
+                <div>
+                    <h2 id="products-heading" class="text-xl font-extrabold tracking-tight sm:text-2xl">Productos destacados</h2>
+                    <p id="results-label" class="mt-1 text-sm text-slate-500">Conectando con el catálogo...</p>
+                </div>
+            </div>
+            <div id="product-grid" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"></div>
+            <div id="empty-state" hidden class="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center">
+                <p id="empty-title" class="text-base font-bold text-slate-800">No encontramos productos</p>
+                <p id="empty-description" class="mt-1 text-sm text-slate-500">Prueba con otra búsqueda o categoría.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Plantilla de tarjeta: JavaScript inserta aquí los datos de prueba. -->
+    <template id="product-template">
+        <article class="product-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div class="relative aspect-square overflow-hidden bg-slate-100">
+                <img class="product-image h-full w-full object-cover transition duration-300 hover:scale-105" alt="" loading="lazy">
+                <span class="product-badge absolute left-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-sm sm:text-xs"></span>
+            </div>
+            <div class="p-3 sm:p-4">
+                <p class="product-category mb-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700 sm:text-[11px]"></p>
+                <h3 class="product-name min-h-10 text-sm font-semibold leading-5 text-slate-800 sm:text-base"></h3>
+                <p class="product-description mt-1 text-xs leading-4 text-slate-500"></p>
+                <p class="product-sizes mt-1 text-[11px] text-slate-500"></p>
+                <div class="mt-2">
+                    <p class="product-price text-lg font-extrabold text-slate-900"></p>
+                    <p class="product-bs text-xs font-medium text-slate-500"></p>
+                </div>
+                <button type="button" class="add-button mt-3 w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 sm:text-sm">Agregar</button>
+            </div>
+        </article>
+    </template>
+
+    <!-- Fondo oscurecido y panel lateral del carrito. -->
+    <div id="cart-overlay" class="overlay fixed inset-0 z-40 bg-slate-950/40 opacity-0" hidden></div>
+    <aside id="cart-drawer" class="drawer drawer-closed fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col bg-white shadow-2xl" aria-labelledby="cart-heading" aria-hidden="true">
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+                <h2 id="cart-heading" class="text-lg font-extrabold">Tu carrito</h2>
+                <p id="cart-subtitle" class="text-xs text-slate-500">0 productos</p>
+            </div>
+            <button id="close-cart" type="button" class="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" aria-label="Cerrar carrito">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="cart-items" class="cart-items flex-1 overflow-y-auto px-5 py-3"></div>
+        <div class="border-t border-slate-200 px-5 pb-5 pt-4">
+            <div class="flex justify-between text-sm text-slate-600"><span>Subtotal (USD)</span><span id="cart-total-usd" class="font-bold text-slate-900">$0.00</span></div>
+            <div class="mt-1 flex justify-between text-sm text-slate-600"><span>Equivalente en Bs.</span><span id="cart-total-bs" class="font-bold text-slate-900">Bs. 0.00</span></div>
+            <p class="mt-3 text-xs leading-5 text-slate-500">El mensaje te permitirá confirmar tu método de pago: Pago Móvil o Zelle.</p>
+            <button id="whatsapp-order" type="button" class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-slate-300" disabled>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.48 0 .13 5.34.13 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.78 1.47h.01c6.57 0 11.92-5.35 11.93-11.92a11.85 11.85 0 0 0-3.47-8.43ZM12.06 21.8a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.72.98.99-3.63-.23-.37a9.86 9.86 0 0 1-1.52-5.27c0-5.47 4.45-9.92 9.9-9.92a9.86 9.86 0 0 1 7.02 2.91 9.86 9.86 0 0 1 2.9 7.02c0 5.47-4.45 9.92-9.93 9.92Zm5.44-7.43c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.23-.65.08-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.76-1.67-2.06-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.08-.8.38-.27.3-1.04 1.02-1.04 2.49s1.06 2.89 1.21 3.09c.15.2 2.08 3.17 5.04 4.45.7.3 1.25.48 1.68.62.7.22 1.34.19 1.84.12.56-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.18-1.42-.08-.13-.28-.2-.58-.35Z"/></svg>
+                Pedir por WhatsApp
+            </button>
+        </div>
+    </aside>
+
+    <!-- Plantilla para cada línea de producto dentro del carrito. -->
+    <template id="cart-item-template">
+        <article class="flex gap-3 border-b border-slate-100 py-4">
+            <img class="cart-image h-16 w-16 shrink-0 rounded-xl bg-slate-100 object-cover" alt="">
+            <div class="min-w-0 flex-1">
+                <h3 class="cart-name truncate text-sm font-semibold text-slate-800"></h3>
+                <p class="cart-unit-price mt-1 text-xs text-slate-500"></p>
+                <div class="mt-2 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <button class="quantity-minus grid h-7 w-7 place-items-center rounded-lg border border-slate-200 text-sm font-bold hover:bg-slate-50" type="button" aria-label="Reducir cantidad">−</button>
+                        <span class="cart-quantity min-w-4 text-center text-xs font-semibold"></span>
+                        <button class="quantity-plus grid h-7 w-7 place-items-center rounded-lg border border-slate-200 text-sm font-bold hover:bg-slate-50" type="button" aria-label="Aumentar cantidad">+</button>
+                    </div>
+                    <button class="remove-item text-xs font-semibold text-rose-600 hover:text-rose-700" type="button">Quitar</button>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

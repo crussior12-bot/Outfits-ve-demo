@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8fafc">
+    <title>Administración | Outfits VE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        [hidden] { display: none !important; }
+        .status-error { color: #be123c; }
+        .status-success { color: #047857; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+    <!-- Barra de navegación del panel. -->
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+            <a href="index.html" class="flex items-center gap-3 font-extrabold tracking-tight" aria-label="Volver a Outfits VE">
+                <span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-600 text-lg text-white">O</span>
+                <span>Outfits <span class="text-emerald-600">VE</span> <span class="font-medium text-slate-400">/ Admin</span></span>
+            </a>
+            <div id="admin-account" class="flex items-center gap-3" hidden>
+                <span id="admin-email" class="hidden text-sm text-slate-600 sm:inline"></span>
+                <button id="sign-out" type="button" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cerrar sesión</button>
+            </div>
+            <a href="index.html" class="rounded-lg px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Volver a la tienda</a>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <!-- Inicio de sesión: solo los administradores autenticados pueden abrir el panel. -->
+        <section id="login-panel" class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Acceso protegido</p>
+            <h1 class="mt-2 text-2xl font-extrabold">Panel de administración</h1>
+            <p class="mt-2 text-sm leading-6 text-slate-600">Inicia sesión con una cuenta de Supabase Auth que tenga <code>app_metadata.role = admin</code>.</p>
+            <p id="auth-message" class="mt-3 min-h-5 text-sm" role="status" aria-live="polite"></p>
+            <form id="login-form" class="mt-4 space-y-4">
+                <label class="block text-sm font-semibold text-slate-700" for="login-email">
+                    Correo electrónico
+                    <input id="login-email" name="email" type="email" autocomplete="username" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                </label>
+                <label class="block text-sm font-semibold text-slate-700" for="login-password">
+                    Contraseña
+                    <input id="login-password" name="password" type="password" autocomplete="current-password" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                </label>
+                <button id="login-submit" type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">Iniciar sesión</button>
+            </form>
+            <button id="login-sign-out" type="button" class="mt-3 hidden w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cerrar sesión</button>
+            <p class="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">La seguridad de lectura y escritura también debe estar aplicada con políticas RLS en Supabase; la interfaz no sustituye esas políticas.</p>
+        </section>
+
+        <!-- Herramientas disponibles solo a una sesión con rol admin. -->
+        <section id="admin-panel" hidden>
+            <div class="mb-6">
+                <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Administración</p>
+                <h1 class="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Gestiona tu tienda</h1>
+                <p class="mt-2 text-sm text-slate-500">Actualiza la tasa, el catálogo y el estado de los pedidos.</p>
+            </div>
+            <p id="admin-global-message" class="mb-5 min-h-5 text-sm" role="status" aria-live="polite"></p>
+
+            <!-- Tasa de respaldo que se utiliza cuando no responde el BCV. -->
+            <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="rate-heading">
+                <div class="mb-4">
+                    <h2 id="rate-heading" class="text-lg font-bold">Tasa BCV de respaldo</h2>
+                    <p class="mt-1 text-sm text-slate-500">La tasa automática del BCV tiene prioridad; este valor se usa cuando la consulta falla.</p>
+                </div>
+                <form id="rate-form" class="flex flex-col gap-3 sm:flex-row sm:items-end">
+                    <label class="block w-full max-w-xs text-sm font-semibold text-slate-700" for="rate-input">
+                        Tasa guardada (Bs. por USD)
+                        <input id="rate-input" name="rate" type="number" min="0.01" step="0.01" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                    </label>
+                    <button id="rate-submit" type="submit" class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">Guardar tasa</button>
+                </form>
+                <p id="rate-message" class="mt-3 min-h-5 text-sm" role="status" aria-live="polite"></p>
+            </section>
+
+            <!-- Formulario reutilizable para crear o editar productos. -->
+            <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="product-form-heading">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 id="product-form-heading" class="text-lg font-bold">Agregar producto</h2>
+                        <p class="mt-1 text-sm text-slate-500">Los campos de talla se separan con comas.</p>
+                    </div>
+                    <button id="cancel-edit" type="button" class="hidden rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancelar edición</button>
+                </div>
+                <form id="product-form" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <input id="product-id" name="id" type="hidden">
+                    <label class="text-sm font-semibold text-slate-700" for="product-name">
+                        Nombre
+                        <input id="product-name" name="nombre" type="text" maxlength="160" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                    </label>
+                    <label class="text-sm font-semibold text-slate-700" for="product-category">
+                        Categoría
+                        <select id="product-category" name="categoria" required class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                            <option value="Dama">Dama</option>
+                            <option value="Caballero">Caballero</option>
+                            <option value="Calzado">Calzado</option>
+                            <option value="Accesorios">Accesorios</option>
+                            <option value="Al Mayor">Al Mayor</option>
+                        </select>
+                    </label>
+                    <label class="text-sm font-semibold text-slate-700" for="product-sizes">
+                        Tallas disponibles
+                        <input id="product-sizes" name="tallas" type="text" placeholder="S, M, L" maxlength="120" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                    </label>
+                    <label class="text-sm font-semibold text-slate-700" for="product-price">
+                        Precio (USD)
+                        <input id="product-price" name="precio_usd" type="number" min="0.01" step="0.01" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                    </label>
+                    <div class="text-sm font-semibold text-slate-700">
+                        Imagen del producto
+                        <input id="product-image-file" type="file" accept="image/*" class="mt-1.5 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100" aria-label="Seleccionar imagen del producto">
+                        <input id="product-image-url" name="imagen_url" type="hidden">
+                        <p class="mt-1 text-xs font-normal text-slate-500">Se sube al guardar; si no seleccionas otra, se conserva la imagen actual.</p>
+                        <img id="product-image-preview" alt="Vista previa de la imagen del producto" class="mt-3 hidden h-28 w-28 rounded-xl border border-slate-200 bg-slate-50 object-cover">
+                        <p id="product-image-message" class="mt-2 min-h-5 text-xs font-normal" role="status" aria-live="polite"></p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="text-sm font-semibold text-slate-700" for="product-stock">
+                            Stock
+                            <input id="product-stock" name="stock" type="number" min="0" step="1" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                        </label>
+                        <label class="text-sm font-semibold text-slate-700" for="product-min-order">
+                            Pedido mínimo
+                            <input id="product-min-order" name="pedido_minimo" type="number" min="1" step="1" value="1" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100">
+                        </label>
+                    </div>
+                    <label class="text-sm font-semibold text-slate-700 sm:col-span-2 lg:col-span-3" for="product-description">
+                        Descripción
+                        <textarea id="product-description" name="descripcion" rows="2" maxlength="1000" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"></textarea>
+                    </label>
+                    <div class="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-3">
+                        <button id="product-submit" type="submit" class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">Guardar producto</button>
+                        <button id="product-reset" type="reset" class="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Limpiar</button>
+                    </div>
+                </form>
+                <p id="product-message" class="mt-3 min-h-5 text-sm" role="status" aria-live="polite"></p>
+            </section>
+
+            <!-- Listado editable de productos de Supabase. -->
+            <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="products-heading">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 id="products-heading" class="text-lg font-bold">Productos</h2>
+                        <p id="products-count" class="mt-1 text-sm text-slate-500">Cargando catálogo...</p>
+                    </div>
+                    <button id="reload-products" type="button" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Actualizar lista</button>
+                </div>
+                <div id="admin-products" class="space-y-3"></div>
+            </section>
+
+            <!-- Pedidos recientes y selector de estado. -->
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="orders-heading">
+                <div class="mb-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h2 id="orders-heading" class="text-lg font-bold">Pedidos</h2>
+                        <p id="orders-count" class="mt-1 text-sm text-slate-500">Cargando pedidos...</p>
+                    </div>
+                    <button id="reload-orders" type="button" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Actualizar lista</button>
+                </div>
+                <div id="admin-orders" class="space-y-3"></div>
+            </section>
+        </section>
+    </main>
+
+    <!-- Las plantillas se clonan con texto escapado desde admin.js. -->
+    <template id="admin-product-template">
+        <article class="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+                <h3 class="admin-product-name font-bold text-slate-900"></h3>
+                <p class="admin-product-meta mt-1 text-sm text-slate-500"></p>
+                <p class="admin-product-sizes mt-1 text-xs text-slate-500"></p>
+                <p class="admin-product-description mt-1 text-sm text-slate-600"></p>
+            </div>
+            <div class="flex shrink-0 gap-2">
+                <button class="edit-product rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50" type="button">Editar</button>
+                <button class="delete-product rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50" type="button">Eliminar</button>
+            </div>
+        </article>
+    </template>
+    <template id="admin-order-template">
+        <article class="rounded-xl border border-slate-200 p-4">
+            <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                <div class="min-w-0">
+                    <h3 class="admin-order-title font-bold text-slate-900"></h3>
+                    <p class="admin-order-date mt-1 text-xs text-slate-500"></p>
+                    <p class="admin-order-total mt-2 text-sm font-semibold text-slate-700"></p>
+                    <details class="mt-2">
+                        <summary class="cursor-pointer text-sm font-semibold text-emerald-700">Ver detalle</summary>
+                        <pre class="admin-order-detail mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs text-slate-600"></pre>
+                    </details>
+                </div>
+                <label class="shrink-0 text-xs font-semibold text-slate-500">
+                    Estado del pedido
+                    <select class="admin-order-status mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800">
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Pagado">Pagado</option>
+                    </select>
+                </label>
+            </div>
+        </article>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
